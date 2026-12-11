@@ -1,5 +1,5 @@
 use super::{
-    config_form::{ANNOUNCE_CHANNEL_FIELD_PREFIX, ANNOUNCE_FIELD_PREFIX, EVENT_FIELD, REVIEW_FIELD_PREFIX},
+    config_form::{ANNOUNCE_CHANNEL_FIELD_PREFIX, ANNOUNCE_FIELD_PREFIX, EVENT_FIELD, REVIEW_FIELD_PREFIX, STAFF_SKIP_REVIEW_FIELD},
     page::{escaped, page},
 };
 use crate::{
@@ -41,11 +41,11 @@ fn state_notes(forum: &ForumConfig) -> String {
         .collect()
 }
 
-fn warning_row(shown: bool, warning: &str) -> String {
+fn warning_row(shown: bool, classes: &str, warning: &str) -> String {
     if !shown {
         return String::new();
     }
-    format!("\n\t\t\t<p class=\"row warning\">{warning}</p>")
+    format!("\n\t\t\t<p class=\"row warning{classes}\">{warning}</p>")
 }
 
 fn option(value: &str, text: &str, selected: bool) -> String {
@@ -102,6 +102,15 @@ fn review_row(forum: &ForumConfig, channels: &[CachedChannel], label_name: &str)
     select_row("Review channel", &field, &format!("Review channel for {label_name}"), "None", &options)
 }
 
+fn staff_skip_review_row(forum: &ForumConfig) -> String {
+    format!(
+        "\n\t\t\t<label class=\"row needs-review\">\n\t\t\t\t<span>Staff skip review</span>\n\t\t\t\t\
+         <input class=\"switch\" type=\"checkbox\" role=\"switch\" name=\"{STAFF_SKIP_REVIEW_FIELD}\" value=\"{}\"{} />\n\t\t\t</label>",
+        escaped(&forum.forum_id.to_string()),
+        shown_if(forum.staff_skip_review, " checked"),
+    )
+}
+
 fn index_row(links: &Links, forum: &ForumConfig) -> String {
     let Some(link_id) = forum.link_id.as_deref() else {
         return String::new();
@@ -115,11 +124,12 @@ fn forum_block(links: &Links, forum: &ForumConfig, options: &ConfigPageOptions) 
     let shown_name = forum.name.as_ref().map_or_else(|| id.clone(), |name| format!("#{name}"));
     let label_name = forum.name.as_ref().unwrap_or(&id);
     let details = [
-        warning_row(forum.name.is_some() && !forum.has_default_reaction, "no default reaction"),
+        warning_row(forum.name.is_some() && !forum.has_default_reaction, "", "no default reaction"),
         announce_row(forum, options.roles, label_name),
         announce_channel_row(forum, options.roles, options.text_channels, label_name),
         review_row(forum, options.text_channels, label_name),
-        warning_row(forum.everyone_can_post, "@everyone has Create Posts"),
+        staff_skip_review_row(forum),
+        warning_row(forum.everyone_can_post, " needs-review", "@everyone has Create Posts"),
         index_row(links, forum),
     ]
     .concat();

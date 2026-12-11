@@ -27,6 +27,7 @@ pub struct ForumConfig {
     pub announce_role_id: Option<String>,
     pub announce_channel_id: Option<String>,
     pub review_channel_id: Option<String>,
+    pub staff_skip_review: bool,
     pub has_default_reaction: bool,
     pub everyone_can_view: bool,
     pub everyone_can_post: bool,
@@ -39,6 +40,7 @@ pub struct GuildConfigChange {
     pub announce_role_id_of: HashMap<String, String>,
     pub announce_channel_id_of: HashMap<String, String>,
     pub review_channel_id_of: HashMap<String, String>,
+    pub staff_skip_review_forum_ids: HashSet<String>,
 }
 
 pub fn may_configure_guild(permissions: Option<Permissions>) -> bool {
@@ -75,6 +77,7 @@ impl Bot {
                 announce_role_id: settings.and_then(|settings| settings.announce_role_id).map(|id| id.to_string()),
                 announce_channel_id: settings.and_then(|settings| settings.announce_channel_id).map(|id| id.to_string()),
                 review_channel_id: settings.and_then(|settings| settings.review_channel_id).map(|id| id.to_string()),
+                staff_skip_review: settings.is_none_or(|settings| settings.staff_skip_review),
                 has_default_reaction: forum.default_reaction.is_some(),
                 everyone_can_view: everyone.contains(Permissions::VIEW_CHANNEL),
                 everyone_can_post: everyone.contains(Permissions::SEND_MESSAGES),
@@ -93,6 +96,7 @@ impl Bot {
             announce_role_id: settings.announce_role_id.map(|id| id.to_string()),
             announce_channel_id: settings.announce_channel_id.map(|id| id.to_string()),
             review_channel_id: settings.review_channel_id.map(|id| id.to_string()),
+            staff_skip_review: settings.staff_skip_review,
             has_default_reaction: false,
             everyone_can_view: false,
             everyone_can_post: false,
@@ -142,6 +146,7 @@ impl Bot {
                 announce_role_id: chosen(&change.announce_role_id_of, &key, &role_ids).and_then(|id| id.parse().ok()),
                 announce_channel_id: chosen(&change.announce_channel_id_of, &key, &text_channel_ids).and_then(|id| id.parse().ok()),
                 review_channel_id: chosen(&change.review_channel_id_of, &key, &text_channel_ids).and_then(|id| id.parse().ok()),
+                staff_skip_review: change.staff_skip_review_forum_ids.contains(&key),
                 link_id: forum.link_id.unwrap_or_else(random_link_id),
             })?;
         }

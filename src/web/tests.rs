@@ -48,6 +48,7 @@ pub fn seeded_bot() -> Arc<Bot> {
             announce_role_id: None,
             announce_channel_id: None,
             review_channel_id: None,
+            staff_skip_review: true,
             link_id: format!("forum-{forum_id}"),
         })
         .unwrap();
@@ -199,6 +200,24 @@ fn config_form_keeps_only_single_values_per_forum() {
     assert_eq!(change.announce_role_id_of, [("20".to_owned(), "51".to_owned())].into());
     assert_eq!(change.announce_channel_id_of, [("20".to_owned(), "31".to_owned())].into());
     assert!(change.review_channel_id_of.is_empty());
+    assert!(change.staff_skip_review_forum_ids.is_empty());
+}
+
+#[test]
+fn config_form_lists_the_forums_whose_staff_skip_review_switch_is_on() {
+    let change = guild_config_change_of_form(b"event=20&event=21&staff-skip-review=21");
+    assert_eq!(change.staff_skip_review_forum_ids, ["21".to_owned()].into());
+}
+
+#[tokio::test]
+async fn saving_the_config_stores_each_forums_staff_skip_review_switch() {
+    let bot = seeded_bot();
+    let guild = bot.cache.guild(Id::new(GUILD)).unwrap();
+    let change = guild_config_change_of_form(b"event=20&event=21&staff-skip-review=21");
+    bot.save_guild_config(&guild, &change).unwrap();
+    let staff_skip_review = |forum_id: u64| bot.db.event_forum_of(Id::new(forum_id)).unwrap().unwrap().staff_skip_review;
+    assert!(!staff_skip_review(OPEN_FORUM));
+    assert!(staff_skip_review(HIDDEN_FORUM));
 }
 
 #[tokio::test]

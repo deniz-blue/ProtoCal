@@ -8,7 +8,7 @@ It is written in Rust with [twilight](https://github.com/twilight-rs/twilight), 
 
 1. Invite the bot with the Add to a server button on its homepage. The link asks for the `bot` and `applications.commands` scopes and these permissions: Manage Roles (it creates the event roles and hands them out), Pin Messages (it pins messages), and Manage Threads (it renames posts when an event's name is edited). It also needs to view channels, send messages in forums and posts, read message history and add reactions.
 2. Set a default reaction on each forum that should hold events. The bot uses it as the attend reaction. A post in a forum without one is not made an event.
-3. Run `/config` as someone with Manage Server. The link opens the settings page, where you pick the event forums and, for each one, an announce role, where to announce, and a review channel. A role that is not mentionable is only pinged if the bot has Mention @everyone, @here and All Roles where it announces.
+3. Run `/config` as someone with Manage Server. The link opens the settings page, where you pick the event forums and, for each one, an announce role, where to announce, a review channel, and whether staff skip review. A role that is not mentionable is only pinged if the bot has Mention @everyone, @here and All Roles where it announces.
 
 ## What it does
 
@@ -35,11 +35,11 @@ While an event runs:
 
 ### Review
 
-A forum with a review channel is screened. A post made with `/event new` by someone without Manage Threads goes to that channel as a request. Moderators (people with Manage Threads in the forum) can Approve, Edit, Reply or Deny it. Reply sends the host a message, up to 1500 characters, in their DM as an answer to the bot's DM about the request. A denial can carry a reason, up to 300 characters, and the host sees it.
+A forum with a review channel is screened. A post made with `/event new` by someone without Manage Threads goes to that channel as a request. Staff skip review by default; the Staff skip review switch under the review channel in `/config` turns that off for a forum, and then staff posts go to review too. The switch is saved even while no review channel is set, and does nothing until one is. Moderators (people with Manage Threads in the forum) can Approve, Edit, Reply or Deny it. Reply sends the host a message, up to 1500 characters, in their DM as an answer to the bot's DM about the request. A denial can carry a reason, up to 300 characters, and the host sees it.
 
 The host can edit the request, withdraw it, or send it again after a denial. A host edit posts the card again at the bottom of the review channel and deletes the old one, so moderators see it as a new message. When the bot could not DM the host, `/event new` and the New event button first list that host's open requests in the server, with their state and buttons, and a New event button under them. Editing or withdrawing one from that list redraws the list. A request whose event date has passed is removed. A request still waiting is marked as expired first.
 
-A post made directly in a screened forum by someone without Manage Threads is not made an event. The bot says so in the post, and a moderator can make it one with `/event register`.
+A post made directly in a screened forum by someone who would go to review (everyone without Manage Threads, and staff too when Staff skip review is off) is not made an event. The bot says so in the post, and a moderator can make it one with `/event register`.
 
 ### Calendars
 
@@ -51,7 +51,7 @@ A post made directly in a screened forum by someone without Manage Threads is no
 | --- | --- | --- |
 | `/config` | Manage Server | Private link to the settings page. It works for an hour, and only while you can still manage the server. |
 | `/event new [forum]` | Anyone who can post in an event forum | Opens the event form. Without `forum`, you pick the forum from a list. |
-| `/event register` | The poster, or a moderator | Makes the post you run it in an event. In a screened forum, moderators only. |
+| `/event register` | The poster, or a moderator | Makes the post you run it in an event. In a screened forum, moderators only, whatever Staff skip review says. |
 | `/event send-new-button [forum] [text] [emoji] [color]` | Moderators | Posts a New event button in this channel. With `forum`, the button opens the form for that forum. `text` (up to 80 characters), `emoji` (a standard one or one from the server) and `color` (blurple, grey, green or red) change how it looks. |
 | `/mycalendar [new]` | Anyone, in a server or in a DM with the bot | Private link to your events. `new` replaces the link. |
 
@@ -101,6 +101,6 @@ Settings come from environment variables. A `.env` file is read too, and a varia
 | `PROTOCAL_INDEX_VIEWER_URL` | `https://eventsl.ink/index` |
 | `LOG_LEVEL` | `info`. A log filter, such as `protocal=debug`. |
 
-The database is SQLite at `DATABASE_URL`, and its folder is created at start. The schema is the one the TypeScript version used. On open, the bot renames `meets`, `meet_forums` and `meet_requests` to `events`, `event_forums` and `event_requests` when the new names are not there yet, and adds `event_forums.review_channel_id` if it is missing. Buttons posted under the old `meet-` ids still work.
+The database is SQLite at `DATABASE_URL`, and its folder is created at start. The schema is the one the TypeScript version used. On open, the bot renames `meets`, `meet_forums` and `meet_requests` to `events`, `event_forums` and `event_requests` when the new names are not there yet, and adds `event_forums.review_channel_id` and `event_forums.staff_skip_review` (on for existing forums) if they are missing. Buttons posted under the old `meet-` ids still work.
 
 The web pages use Lexend 1.007, built into the binary from `assets/fonts/Lexend.woff2` and served at `/fonts/lexend.woff2`. It is under the SIL Open Font License, in `assets/fonts/OFL.txt`. The `+N` on organizer pictures uses Lexend SemiBold from `assets/fonts/Lexend-SemiBold.ttf`, under the same license.

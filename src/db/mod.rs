@@ -25,7 +25,8 @@ const SCHEMA: &str = "
         `announce_role_id` text,
         `review_channel_id` text,
         `link_id` text NOT NULL,
-        `announce_channel_id` text
+        `announce_channel_id` text,
+        `staff_skip_review` integer NOT NULL DEFAULT 1
     );
     CREATE TABLE IF NOT EXISTS `events` (
         `thread_id` text PRIMARY KEY NOT NULL,
@@ -96,6 +97,9 @@ impl Database {
         }
         if !has_column(&connection, "event_forums", "announce_channel_id")? {
             connection.execute_batch("ALTER TABLE `event_forums` ADD `announce_channel_id` text")?;
+        }
+        if !has_column(&connection, "event_forums", "staff_skip_review")? {
+            connection.execute_batch("ALTER TABLE `event_forums` ADD `staff_skip_review` integer NOT NULL DEFAULT 1")?;
         }
         add_link_ids_to_forums_and_events(&connection)?;
         connection.execute_batch(LINK_ID_INDEXES)?;

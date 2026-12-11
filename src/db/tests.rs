@@ -121,6 +121,7 @@ fn rows_from_before_the_event_rename_are_found_under_the_new_names() {
             announce_role_id: Some(Id::new(9)),
             announce_channel_id: None,
             review_channel_id: Some(Id::new(8)),
+            staff_skip_review: true,
             link_id: forum_found.link_id.clone(),
         }
     );
@@ -187,11 +188,18 @@ fn a_database_from_before_screening_gets_the_review_channel_column() {
     assert_eq!(forum.announce_role_id, Some(Id::new(9)));
     assert_eq!(forum.review_channel_id, None);
     assert_eq!(forum.announce_channel_id, None);
-    db.save_event_forum(&EventForum { review_channel_id: Some(Id::new(8)), announce_channel_id: Some(Id::new(7)), ..forum })
-        .unwrap();
+    assert!(forum.staff_skip_review);
+    db.save_event_forum(&EventForum {
+        review_channel_id: Some(Id::new(8)),
+        announce_channel_id: Some(Id::new(7)),
+        staff_skip_review: false,
+        ..forum
+    })
+    .unwrap();
     let saved = &db.event_forums_of_guild(Id::new(1)).unwrap()[0];
     assert!(saved.is_screened());
     assert_eq!(saved.announce_channel_id, Some(Id::new(7)));
+    assert!(!saved.staff_skip_review);
     assert!(db.forget_event_forum(Id::new(2)).unwrap());
     assert!(!db.forget_event_forum(Id::new(2)).unwrap());
 }

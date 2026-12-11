@@ -11,12 +11,17 @@ pub struct EventForum {
     pub announce_role_id: Option<Id<RoleMarker>>,
     pub announce_channel_id: Option<Id<ChannelMarker>>,
     pub review_channel_id: Option<Id<ChannelMarker>>,
+    pub staff_skip_review: bool,
     pub link_id: String,
 }
 
 impl EventForum {
     pub const fn is_screened(&self) -> bool {
         self.review_channel_id.is_some()
+    }
+
+    pub const fn sends_event_to_review(&self, poster_is_moderator: bool) -> bool {
+        self.is_screened() && !(poster_is_moderator && self.staff_skip_review)
     }
 }
 
@@ -85,4 +90,46 @@ pub struct EventRequest {
     pub card_message_id: Option<Id<MessageMarker>>,
     pub host_dm: Option<MessageAt>,
     pub updated_at: i64,
+}
+
+#[cfg(test)]
+mod tests {
+    use twilight_model::id::Id;
+
+    use super::EventForum;
+
+    fn forum(review_channel: Option<u64>, staff_skip_review: bool) -> EventForum {
+        EventForum {
+            forum_id: Id::new(2),
+            guild_id: Id::new(1),
+            announce_role_id: None,
+            announce_channel_id: None,
+            review_channel_id: review_channel.map(Id::new),
+            staff_skip_review,
+            link_id: "forum-2".to_owned(),
+        }
+    }
+
+    #[test]
+    fn staff_skip_review_when_the_forum_says_so_and_everyone_else_goes_to_review() {
+        let forum = forum(Some(8), true);
+        assert!(!forum.sends_event_to_review(true));
+        assert!(forum.sends_event_to_review(false));
+    }
+
+    #[test]
+    fn staff_go_to_review_when_the_forum_does_not_let_them_skip() {
+        let forum = forum(Some(8), false);
+        assert!(forum.sends_event_to_review(true));
+        assert!(forum.sends_event_to_review(false));
+    }
+
+    #[test]
+    fn a_forum_without_a_review_channel_never_sends_to_review() {
+        for staff_skip_review in [true, false] {
+            let forum = forum(None, staff_skip_review);
+            assert!(!forum.sends_event_to_review(true));
+            assert!(!forum.sends_event_to_review(false));
+        }
+    }
 }

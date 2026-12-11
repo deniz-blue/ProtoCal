@@ -101,7 +101,7 @@ a.row {
 .warning {
 	color: var(--warning);
 }
-.row:has(option[value=""]:checked) + .warning {
+.details:has([name^="review:"] option[value=""]:checked) .needs-review {
 	display: none;
 }
 .details {

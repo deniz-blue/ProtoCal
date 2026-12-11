@@ -22,6 +22,7 @@ fn forum_config(forum_id: u64, name: Option<&str>) -> ForumConfig {
         announce_role_id: None,
         announce_channel_id: None,
         review_channel_id: None,
+        staff_skip_review: true,
         has_default_reaction: true,
         everyone_can_view: true,
         everyone_can_post: false,
@@ -44,6 +45,7 @@ fn config_page_matches_its_reference() {
             announce_role_id: Some("51".to_owned()),
             announce_channel_id: Some("30".to_owned()),
             review_channel_id: Some("31".to_owned()),
+            staff_skip_review: false,
             everyone_can_post: true,
             ..forum_config(20, Some("meets"))
         },
@@ -97,6 +99,18 @@ fn config_page_without_roles_has_no_announce_role_picker() {
     let forums = [forum_config(20, Some("meets"))];
     let options = ConfigPageOptions { guild_name: "g", forums: &forums, roles: &[], text_channels: &[], saved: false };
     assert!(!config_page(&test_links(), &options).contains("Announce role"));
+}
+
+#[test]
+fn staff_skip_review_row_is_checked_only_when_the_forum_skips_review_for_staff() {
+    let forums = [
+        forum_config(20, Some("skips")),
+        ForumConfig { staff_skip_review: false, ..forum_config(21, Some("reviews staff")) },
+    ];
+    let options = ConfigPageOptions { guild_name: "g", forums: &forums, roles: &[], text_channels: &[], saved: false };
+    let page = config_page(&test_links(), &options);
+    assert!(page.contains("name=\"staff-skip-review\" value=\"20\" checked />"));
+    assert!(page.contains("name=\"staff-skip-review\" value=\"21\" />"));
 }
 
 #[test]
