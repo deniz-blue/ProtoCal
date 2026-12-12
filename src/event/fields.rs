@@ -2,7 +2,7 @@ use jiff::civil::Date;
 use serde_json::{Map, Value, json};
 
 use super::document::{
-    DESCRIPTION_TYPE, EventField, EventFieldProblem, event_description_of,
+    DESCRIPTION_TYPE, DISCORD_FLAVOR, EventField, EventFieldProblem, event_description_of,
     event_name_of, event_place_of, is_description, validate_event_document,
 };
 use super::written_date::{partial_dates_of_written, written_of_partial_dates};
@@ -79,7 +79,7 @@ fn components_with(components: Option<&Value>, shown_description: Option<&str>, 
     if description == shown_description {
         return components.cloned();
     }
-    let written = description.map(|text| json!({ "$type": DESCRIPTION_TYPE, "content": { "und": text } }));
+    let written = description.map(|text| json!({ "$type": DESCRIPTION_TYPE, "flavor": DISCORD_FLAVOR, "content": { "und": text } }));
     let kept = components.and_then(Value::as_array).into_iter().flatten().filter(|component| !is_description(component));
     let changed: Vec<Value> = written.into_iter().chain(kept.cloned()).collect();
     (!changed.is_empty()).then_some(Value::Array(changed))

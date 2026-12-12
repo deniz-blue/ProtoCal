@@ -19,13 +19,14 @@ pub const MEMBER_ROLE: u64 = 51;
 
 fn role(id: u64, name: &str, permissions: Permissions, position: i64) -> (Id<RoleMarker>, CachedRole) {
     let id = Id::new(id);
-    (id, CachedRole { id, name: name.to_owned(), permissions, position, managed: false })
+    (id, CachedRole { id, name: name.to_owned(), permissions, position, managed: false, color: 0 })
 }
 
 pub fn guild() -> CachedGuild {
     CachedGuild {
         id: Id::new(GUILD),
         name: "haj house".to_owned(),
+        icon: Some("abc123".to_owned()),
         owner_id: Id::new(OWNER),
         roles: HashMap::from([
             role(GUILD, "@everyone", Permissions::VIEW_CHANNEL | Permissions::SEND_MESSAGES, 0),

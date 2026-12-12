@@ -28,6 +28,12 @@ pub async fn connect(bot: Arc<Bot>, token: String) -> anyhow::Result<()> {
     Ok(())
 }
 
+async fn add_discord_objects_to_stored_events(bot: Arc<Bot>) {
+    if let Err(error) = bot.add_discord_objects_to_events_lacking_them().await {
+        tracing::error!(?error, "Events were not given their organizer and resolved components");
+    }
+}
+
 async fn run_shard(mut shard: Shard, bot: Arc<Bot>) {
     while let Some(item) = shard.next_event(EventTypeFlags::all()).await {
         let event = match item {
@@ -42,6 +48,7 @@ async fn run_shard(mut shard: Shard, bot: Arc<Bot>) {
             tracing::info!(user = %ready.user.name, "Ready");
             EventClock::check_now(&bot);
             tokio::spawn(update_outdated_event_posts(Arc::clone(&bot)));
+            tokio::spawn(add_discord_objects_to_stored_events(Arc::clone(&bot)));
         }
         let bot = Arc::clone(&bot);
         tokio::spawn(async move {

@@ -3,6 +3,7 @@ use serde_json::{Value, json};
 use crate::open_evnt::{self, COORDINATES_TYPE, Issue, PathSegment};
 
 pub const DESCRIPTION_TYPE: &str = "directory.evnt.text.markdown#0";
+pub const DISCORD_FLAVOR: &str = "discord";
 const SHOWN_LANGUAGES: [&str; 4] = ["mul", "und", "en", "lt"];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,6 +36,12 @@ pub fn text_of(translations: Option<&Value>) -> Option<String> {
 
 pub fn is_description(component: &Value) -> bool {
     component.get("$type").and_then(Value::as_str) == Some(DESCRIPTION_TYPE)
+}
+
+pub fn discord_description_of(document: &Value) -> Option<String> {
+    let components = document.get("components")?.as_array()?;
+    let description = components.iter().find(|component| is_description(component))?;
+    (description.get("flavor").and_then(Value::as_str) == Some(DISCORD_FLAVOR)).then(|| text_of(description.get("content")))?
 }
 
 pub fn event_description_of(document: &Value) -> Option<String> {

@@ -22,6 +22,10 @@ pub async fn rename_event_of_thread(bot: &Bot, thread: &CachedChannel) -> anyhow
         return Ok(());
     };
     if thread_name_of(&event.document) == thread.name {
+        let document = bot.document_with_discord_objects(thread, &event.organizers, &event.document).await;
+        if document != event.document {
+            bot.db.describe_event(thread.id, &document, event.updated_at)?;
+        }
         return Ok(());
     }
     let mut document = event.document.clone();
@@ -72,6 +76,8 @@ fn rename_thread_in_background(bot: &Bot, thread_id: Id<ChannelMarker>, name: St
 
 pub async fn save_event_document(bot: &Bot, thread: &CachedChannel, event: &EventPost, document: Value) -> anyhow::Result<()> {
     let updated_at = now_unix_seconds();
+    let named = CachedChannel { name: thread_name_of(&document), ..thread.clone() };
+    let document = bot.document_with_discord_objects(&named, &event.organizers, &document).await;
     bot.db.describe_event(thread.id, &document, updated_at)?;
     let starter = bot.message(thread.id, thread.id.cast()).await;
     if let Some(starter) = starter.filter(|starter| starter.author.id == bot.user_id) {

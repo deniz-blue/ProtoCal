@@ -2,6 +2,7 @@ pub mod access;
 pub mod calendar;
 pub mod clock;
 pub mod commands;
+mod discord_objects;
 mod event_edit;
 mod event_form;
 mod event_form_modal;
@@ -39,6 +40,7 @@ use crate::{
     discord::{
         bot_users::BotUsers,
         cache::{CachedChannel, GuildCache},
+        member_cache::MemberCache,
         permissions::MemberRoles,
     },
     grants::GrantStore,
@@ -64,6 +66,7 @@ pub struct Bot {
     pub db: Database,
     pub cache: GuildCache,
     pub bot_users: BotUsers,
+    pub members: MemberCache,
     pub event_clock: clock::EventClock,
     pub links: Links,
     pub config_grants: GrantStore<ConfigGrant>,
@@ -82,6 +85,7 @@ impl Bot {
             db,
             cache: GuildCache::default(),
             bot_users: BotUsers::default(),
+            members: MemberCache::default(),
             event_clock: clock::EventClock::default(),
             links,
             config_grants: GrantStore::default(),
@@ -126,6 +130,7 @@ impl Bot {
         };
         self.cache.observe(&event);
         self.bot_users.observe(&event);
+        self.members.observe(&event);
         match event {
             Event::InteractionCreate(interaction) => interactions::route(self, &interaction).await,
             Event::MessageCreate(message) => pins::pin_role_mention(self, &message).await,
@@ -151,7 +156,8 @@ impl Bot {
                 }
                 event_lifecycle::start_event_of_new_post(self, &thread).await
             }
-            Event::MemberUpdate(member) => event_lifecycle::update_event_posts_of_organizer(self, member.guild_id, member.user.id).await,
+            Event::MemberUpdate(member) => event_lifecycle::update_events_of_member(self, &member).await,
+            Event::GuildUpdate(guild) => event_lifecycle::update_events_of_guild(self, &guild).await,
             Event::ThreadDelete(thread) => event_lifecycle::delete_event(self, thread.id).await,
             Event::ThreadUpdate(thread) => {
                 let Some(after) = self.cache.channel(thread.id) else {

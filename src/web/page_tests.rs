@@ -31,7 +31,7 @@ fn forum_config(forum_id: u64, name: Option<&str>) -> ForumConfig {
 }
 
 fn role(id: u64, name: &str) -> CachedRole {
-    CachedRole { id: Id::new(id), name: name.to_owned(), permissions: Permissions::empty(), position: 0, managed: false }
+    CachedRole { id: Id::new(id), name: name.to_owned(), permissions: Permissions::empty(), position: 0, managed: false, color: 0 }
 }
 
 fn text_channel(id: u64, name: &str) -> CachedChannel {

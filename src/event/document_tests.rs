@@ -66,7 +66,7 @@ fn the_form_makes_a_valid_open_evnt_document() {
             "occurrences": [
                 { "start": "2026-12-05T18:00[Europe/Vilnius]", "end": "2026-12-06T02:00[Europe/Vilnius]" }
             ],
-            "components": [{ "$type": "directory.evnt.text.markdown#0", "content": { "und": "Bring snacks" } }],
+            "components": [{ "$type": "directory.evnt.text.markdown#0", "flavor": "discord", "content": { "und": "Bring snacks" } }],
         })
     );
 }
@@ -246,8 +246,44 @@ fn editing_the_form_keeps_the_parent_relation() {
     assert_eq!(
         edited["components"],
         json!([
-            { "$type": "directory.evnt.text.markdown#0", "content": { "und": "Meet at the gate" } },
+            { "$type": "directory.evnt.text.markdown#0", "flavor": "discord", "content": { "und": "Meet at the gate" } },
             { "$type": "directory.evnt.component.relation#0", "type": "parent", "target": CONVENTION },
         ])
     );
+}
+
+const DISCORD_TEXT: &str = "Hi <:hello:1550491800844636291> <t:1800000000:R> ||spoiler||\n-# small";
+
+fn description_component(document: &Value) -> &Value {
+    &document["components"][0]
+}
+
+fn app_described_document() -> Value {
+    let mut document = new_event_document(ID, "Bar meet");
+    document["components"] = json!([{ "$type": "directory.evnt.text.markdown#0", "flavor": "commonmark", "content": { "und": "From the app" } }]);
+    document
+}
+
+#[test]
+fn a_description_written_from_discord_is_flavored_discord_and_kept_byte_for_byte() {
+    let document = document_of(Changed { description: Some(DISCORD_TEXT), ..Default::default() });
+    assert_eq!(description_component(&document)["flavor"], "discord");
+    assert_eq!(description_component(&document)["content"]["und"], DISCORD_TEXT);
+}
+
+#[test]
+fn an_edited_description_is_flavored_discord_over_the_apps_flavor() {
+    let edited = document_on(Changed { description: Some(DISCORD_TEXT), ..Default::default() }, &app_described_document());
+    assert_eq!(description_component(&edited)["flavor"], "discord");
+    assert_eq!(description_component(&edited)["content"]["und"], DISCORD_TEXT);
+}
+
+#[test]
+fn a_discord_edit_of_other_fields_leaves_the_description_and_its_flavor_as_stored() {
+    let base = app_described_document();
+    let mut shown = fields_of_event_document(&base);
+    shown.name = "Bar meet 2".to_owned();
+    let edited = event_document_of_fields(&shown, &base, today()).unwrap();
+    assert_eq!(edited["name"], json!({ "und": "Bar meet 2" }));
+    assert_eq!(edited["components"], base["components"]);
 }

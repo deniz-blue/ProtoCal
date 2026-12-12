@@ -35,7 +35,7 @@ use crate::{
 
 pub use super::{
     event_lifecycle_edit::{rename_event_of_thread, save_event_document},
-    event_post::{update_event_posts_of_organizer, update_outdated_event_posts},
+    event_post::{update_events_of_guild, update_events_of_member, update_outdated_event_posts},
 };
 
 pub struct EventAsPosted {
@@ -94,6 +94,7 @@ pub async fn start_event(bot: &Bot, thread: &CachedChannel, posted: Option<Event
         }
     });
     let role_id = create_event_role(bot, thread).await?;
+    let document = bot.document_with_discord_objects(thread, &posted.organizers, &posted.document).await;
     bot.db.save_event(&EventPost {
         thread_id: thread.id,
         guild_id: thread.guild_id,
@@ -101,7 +102,7 @@ pub async fn start_event(bot: &Bot, thread: &CachedChannel, posted: Option<Event
         role_id,
         attend_reaction,
         organizers: posted.organizers.clone(),
-        document: posted.document,
+        document,
         updated_at: now_unix_seconds(),
         link_id: posted.link_id,
     })?;

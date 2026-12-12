@@ -23,6 +23,13 @@ pub struct CachedRole {
     pub permissions: Permissions,
     pub position: i64,
     pub managed: bool,
+    pub color: u32,
+}
+
+// Discord deprecated `color` for `colors` but still sends it.
+#[allow(deprecated)]
+pub fn color_of(role: &Role) -> u32 {
+    role.color
 }
 
 impl CachedRole {
@@ -33,6 +40,7 @@ impl CachedRole {
             permissions: role.permissions,
             position: role.position,
             managed: role.managed,
+            color: color_of(role),
         }
     }
 }
@@ -41,6 +49,7 @@ impl CachedRole {
 pub struct CachedGuild {
     pub id: Id<GuildMarker>,
     pub name: String,
+    pub icon: Option<String>,
     pub owner_id: Id<UserMarker>,
     pub roles: HashMap<Id<RoleMarker>, CachedRole>,
 }
@@ -102,6 +111,7 @@ impl GuildCache {
                     self.insert_guild(CachedGuild {
                         id: guild.id,
                         name: guild.name.clone(),
+                        icon: guild.icon.map(|hash| hash.to_string()),
                         owner_id: guild.owner_id,
                         roles: guild.roles.iter().map(|role| (role.id, CachedRole::of(role))).collect(),
                     });
@@ -113,6 +123,7 @@ impl GuildCache {
             Event::GuildUpdate(update) => {
                 if let Some(guild) = self.get_known_mut().guilds.get_mut(&update.id) {
                     guild.name.clone_from(&update.name);
+                    guild.icon = update.icon.map(|hash| hash.to_string());
                     guild.owner_id = update.owner_id;
                 }
             }

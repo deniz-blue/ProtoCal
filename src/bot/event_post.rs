@@ -3,6 +3,7 @@ use std::sync::Arc;
 use serde_json::Value;
 use twilight_model::{
     channel::message::{AllowedMentions, Component, Message, MessageFlags},
+    gateway::payload::incoming::{GuildUpdate, MemberUpdate},
     guild::Member,
     http::attachment::Attachment,
     id::{
@@ -13,7 +14,10 @@ use twilight_model::{
 
 use super::Bot;
 use crate::{
+    discord::member_cache::CachedMember,
     event::{
+        discord_components::{document_with_refreshed_guild, document_with_refreshed_member},
+        resolved_objects::ResolvedGuild,
         dates::event_role_has_expired,
         organizer_picture::{OrganizerPicture, avatar_url_of, thumbnail_shows},
         post::{EventPostText, event_post_buttons, event_post_text},
@@ -161,10 +165,25 @@ pub async fn update_outdated_event_posts(bot: Arc<Bot>) {
     }
 }
 
-pub async fn update_event_posts_of_organizer(bot: &Bot, guild_id: Id<GuildMarker>, user_id: Id<UserMarker>) -> anyhow::Result<()> {
-    let events = bot.db.events_of_guild(guild_id)?;
-    for event in events.iter().filter(|event| event.organizers.contains(&user_id)) {
-        update_event_post_if_outdated(bot, event).await;
+pub async fn update_events_of_member(bot: &Bot, update: &MemberUpdate) -> anyhow::Result<()> {
+    let member = CachedMember::of_update(update);
+    for event in bot.db.events_of_guild(update.guild_id)? {
+        if event.organizers.contains(&update.user.id) {
+            update_event_post_if_outdated(bot, &event).await;
+        }
+        if let Some(document) = document_with_refreshed_member(&event.document, &member.user, &member.member) {
+            bot.db.describe_event(event.thread_id, &document, event.updated_at)?;
+        }
+    }
+    Ok(())
+}
+
+pub async fn update_events_of_guild(bot: &Bot, update: &GuildUpdate) -> anyhow::Result<()> {
+    let guild = ResolvedGuild { id: update.id, name: update.name.clone(), icon: update.icon.map(|hash| hash.to_string()) };
+    for event in bot.db.events_of_guild(update.id)? {
+        if let Some(document) = document_with_refreshed_guild(&event.document, &guild) {
+            bot.db.describe_event(event.thread_id, &document, event.updated_at)?;
+        }
     }
     Ok(())
 }
